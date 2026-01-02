@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>RC Practice - Online Edition</title>
+    <style>
+        body, html {
+            margin: 0; padding: 0; height: 100%; overflow: hidden;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background-color: #f0f2f5;
+        }
+        .wrapper { display: flex; height: 100vh; width: 100vw; }
+        .pane {
+            padding: 30px 50px;
+            overflow-y: auto;
+            height: 100%;
+            box-sizing: border-box;
+            background: white;
+        }
+        #left-side { width: 60%; line-height: 1.7; font-size: 18px; color: #1a1a1a; border-right: 2px solid #ddd; }
+        #right-side { width: 40%; background-color: #fafafa; font-size: 16px; line-height: 1.6; }
+        [contenteditable="true"] { outline: none; white-space: pre-wrap; word-wrap: break-word; min-height: 90vh; }
+        .label {
+            font-size: 11px; font-weight: bold; text-transform: uppercase; color: #007bff;
+            margin-bottom: 25px; display: block; user-select: none; border-bottom: 1px solid #eee; padding-bottom: 5px;
+        }
+        .clear-btn {
+            position: fixed; bottom: 25px; right: 25px; padding: 12px 20px;
+            background: #ff4757; color: white; border: none; border-radius: 8px;
+            cursor: pointer; font-weight: bold; font-size: 13px; z-index: 99999;
+        }
+    </style>
+</head>
+<body>
+
+<div class="wrapper">
+    <div id="left-side" class="pane">
+        <span class="label">Reading Passage</span>
+        <div contenteditable="true" id="passage-content">Paste Passage Here...</div>
+    </div>
+    <div id="right-side" class="pane">
+        <span class="label">Questions</span>
+        <div contenteditable="true" id="question-content">Paste Questions Here...</div>
+    </div>
+</div>
+
+<button class="clear-btn" onclick="handleClear()">Clear Everything</button>
+
+<script>
+    const passageBox = document.getElementById('passage-content');
+    const questionBox = document.getElementById('question-content');
+
+    // 1. AUTO-LOAD FROM STORAGE
+    window.onload = () => {
+        if(localStorage.getItem('rc-passage')) passageBox.innerText = localStorage.getItem('rc-passage');
+        if(localStorage.getItem('rc-questions')) questionBox.innerText = localStorage.getItem('rc-questions');
+    };
+
+    // 2. AUTO-SAVE TO STORAGE ON TYPING
+    const save = () => {
+        localStorage.setItem('rc-passage', passageBox.innerText);
+        localStorage.setItem('rc-questions', questionBox.innerText);
+    };
+    passageBox.addEventListener('input', save);
+    questionBox.addEventListener('input', save);
+
+    // 3. AGGRESSIVE SMART-PASTE
+    const editors = document.querySelectorAll('[contenteditable="true"]');
+    editors.forEach(editor => {
+        editor.addEventListener('paste', function(e) {
+            e.preventDefault();
+            let text = e.clipboardData.getData('text/plain');
+            let cleaned = text.replace(/\r\n/g, '\n').replace(/\r/g, '\n')
+                .replace(/\n\s*\n/g, '[[P]]').replace(/\n/g, ' ')
+                .replace(/\[\[P\]\]/g, '\n\n').replace(/\s\s+/g, ' ').trim();
+            document.execCommand("insertText", false, cleaned);
+            save(); // Save after paste
+        });
+    });
+
+    function handleClear() {
+        if (confirm("Clear all text?")) {
+            passageBox.innerText = "";
+            questionBox.innerText = "";
+            localStorage.clear();
+        }
+    }
+</script>
+</body>
+</html>
